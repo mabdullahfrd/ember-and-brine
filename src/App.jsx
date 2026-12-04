@@ -1,274 +1,296 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion, useMotionValue, animate } from "motion/react";
+import { useMemo, useRef, useState } from "react";
 
+const W = "https://upload.wikimedia.org/wikipedia/commons/thumb";
+const PHOTOS = {
+  hero: {
+    file: "9/98/Un_pecheur_pr%C3%A9pare_son_filet_%C3%A0_kerkennah_-_tunisie.jpg",
+    name: "Un_pecheur_pr%C3%A9pare_son_filet_%C3%A0_kerkennah_-_tunisie.jpg",
+    w: 4118, h: 2745, pos: "40% 55%",
+    alt: "A fisherman standing in a small wooden boat, pulling nets out of a calm sea",
+  },
+  oysters: {
+    file: "0/0e/Oysters_for_sale_at_Mercat_de_la_Boqueria.jpg",
+    name: "Oysters_for_sale_at_Mercat_de_la_Boqueria.jpg",
+    w: 5360, h: 3545, pos: "50% 50%",
+    alt: "Fresh oysters laid out on crushed ice",
+  },
+  catch: {
+    file: "6/6e/Oweston_sting_fish_for_sale_at_Tsukiji_Fishmarket%2C_Tokyo-30.jpg",
+    name: "Oweston_sting_fish_for_sale_at_Tsukiji_Fishmarket%2C_Tokyo-30.jpg",
+    w: 2017, h: 3025, pos: "50% 40%",
+    alt: "Red fish lined up on ice",
+  },
+};
+const src = (p, px) => `${W}/${p.file}/${px}px-${p.name}`;
+const srcset = (p) => [960, 1280, 1920].map((px) => `${src(p, px)} ${px}w`).join(", ");
+
+function Photo({ p, slot, alt, sizes, priority, className }) {
+  return (
+    <figure className={"photo grained " + (className || "")} data-slot={slot} data-alt={alt}>
+      <img src={src(p, 1280)} srcSet={srcset(p)} sizes={sizes} width={p.w} height={p.h} alt={p.alt}
+        style={{ objectPosition: p.pos }} {...(priority ? { fetchpriority: "high" } : { loading: "lazy" })} />
+    </figure>
+  );
+}
+
+// Sample content: an invented restaurant, so every dish and price is a sample.
 const CATCH = [
-  { name: "Line-caught mackerel", note: "Charred skin, green chilli, lemon", price: 19, c: "#5b8fa3", s: 1 },
-  { name: "Whole sea bream", note: "Fennel, brown butter, capers", price: 31, c: "#c9a27a", s: 1.15 },
-  { name: "Hake on the bone", note: "Smoked bacon, white beans, parsley", price: 27, c: "#d9d2c3", s: 1.25 },
-  { name: "Grilled sardines", note: "Sourdough, tomato, good olive oil", price: 14, c: "#8aa6b1", s: 0.8 },
-  { name: "Monkfish skewers", note: "Saffron, sweet peppers, aioli", price: 29, c: "#bfa58f", s: 1.1 },
-  { name: "Gurnard", note: "Seaweed butter, charred leeks", price: 24, c: "#d98a6b", s: 0.95 },
+  ["Line-caught mackerel", "Charred skin, green chilli, lemon", 19],
+  ["Whole sea bream", "Fennel, brown butter, capers", 31],
+  ["Hake on the bone", "Smoked bacon, white beans, parsley", 27],
+  ["Grilled sardines", "Sourdough, tomato, good olive oil", 14],
+  ["Monkfish skewers", "Saffron, sweet peppers, aioli", 29],
 ];
-
 const MENU = {
   "Raw bar": [
-    { n: "Rock oysters, six", d: "Shallot vinegar, lemon, rye bread", p: 18, a: "Molluscs, gluten" },
-    { n: "Scallop crudo", d: "Blood orange, chilli, sea herbs", p: 15, a: "Molluscs" },
-    { n: "Cured trout", d: "Beetroot, horseradish cream, dill", p: 13, a: "Fish, milk" },
+    ["Rock oysters, six", "Shallot vinegar, lemon, rye bread", 18, "Molluscs, gluten"],
+    ["Scallop crudo", "Blood orange, chilli, sea herbs", 15, "Molluscs"],
+    ["Cured trout", "Beetroot, horseradish cream, dill", 13, "Fish, milk"],
   ],
   "From the fire": [
-    { n: "Half lobster", d: "Garlic butter from the embers, chips", p: 38, a: "Crustaceans, milk" },
-    { n: "Squid a la plancha", d: "Romesco, burnt lemon", p: 16, a: "Molluscs, nuts" },
-    { n: "Smoked mussels", d: "Cider, cream, grilled bread", p: 17, a: "Molluscs, milk, gluten" },
+    ["Half lobster", "Garlic butter from the embers, chips", 38, "Crustaceans, milk"],
+    ["Squid a la plancha", "Romesco, burnt lemon", 16, "Molluscs, nuts"],
+    ["Smoked mussels", "Cider, cream, grilled bread", 17, "Molluscs, milk, gluten"],
   ],
   Sides: [
-    { n: "Fire-roasted potatoes", d: "Rosemary salt, aioli", p: 6, a: "Egg" },
-    { n: "Charred hispi cabbage", d: "Anchovy dressing, crumbs", p: 7, a: "Fish, gluten" },
-    { n: "Sea salad", d: "Samphire, cucumber, pickled shallot", p: 6, a: "None listed" },
+    ["Fire-roasted potatoes", "Rosemary salt, aioli", 6, "Egg"],
+    ["Charred hispi cabbage", "Anchovy dressing, crumbs", 7, "Fish, gluten"],
+    ["Sea salad", "Samphire, cucumber, pickled shallot", 6, "None listed"],
   ],
   Sweet: [
-    { n: "Burnt honey tart", d: "Crème fraîche", p: 9, a: "Gluten, milk, egg" },
-    { n: "Ember-baked pear", d: "Ginger, salted caramel", p: 8, a: "Milk" },
+    ["Burnt honey tart", "Crème fraîche", 9, "Gluten, milk, egg"],
+    ["Ember-baked pear", "Ginger, salted caramel", 8, "Milk"],
   ],
 };
-
 const TIMES = ["17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30"];
 const FULL = new Set(["19:00", "19:30"]); // sample availability
 
-function Fish({ color, scale = 1 }) {
+function Menu() {
+  const tabs = Object.keys(MENU);
+  const [tab, setTab] = useState(tabs[1]);
+  const [allergens, setAllergens] = useState(false);
+  const refs = useRef([]);
+  const key = (e, i) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + tabs.length) % tabs.length;
+    setTab(tabs[n]);
+    refs.current[n]?.focus();
+  };
   return (
-    <svg viewBox="0 0 200 110" className="fish" style={{ transform: `scale(${scale})` }} aria-hidden="true">
-      <path d="M30 55 C60 10 140 10 165 55 C140 100 60 100 30 55Z" fill={color} />
-      <path d="M30 55 L4 28 L12 55 L4 82Z" fill={color} opacity=".85" />
-      <path d="M70 30 C90 40 90 70 70 80" stroke="#00000022" strokeWidth="4" fill="none" />
-      {[0, 1, 2, 3].map((i) => <path key={i} d={`M${88 + i * 14} 46 l8 9 l-8 9`} stroke="#ffffff55" strokeWidth="3" fill="none" />)}
-      <circle cx="146" cy="48" r="6" fill="#0b1f24" /><circle cx="148" cy="46" r="2" fill="#fff" />
-      <path d="M100 90 l-12 14 h24z" fill={color} opacity=".7" />
-    </svg>
-  );
-}
-
-function Fire({ reduced }) {
-  const flames = [
-    { d: "M60 160 C20 120 50 80 70 40 C80 80 120 90 100 160Z", c: "#ff6a3d", dl: 0 },
-    { d: "M110 160 C80 110 110 70 130 20 C140 70 175 100 150 160Z", c: "#ffb23f", dl: 0.3 },
-    { d: "M160 160 C140 120 160 90 175 60 C185 95 210 120 195 160Z", c: "#ff6a3d", dl: 0.6 },
-  ];
-  return (
-    <svg viewBox="0 0 260 200" className="fire" aria-hidden="true">
-      {flames.map((f, i) => (
-        <motion.path key={i} d={f.d} fill={f.c} style={{ originY: 1, originX: 0.5 }}
-          animate={reduced ? {} : { scaleY: [1, 1.18, 0.92, 1.1, 1], skewX: [0, 4, -3, 2, 0] }}
-          transition={{ duration: 1.6, repeat: Infinity, delay: f.dl, ease: "easeInOut" }} />
-      ))}
-      <rect x="20" y="160" width="220" height="10" rx="5" fill="#2a1a14" />
-      {[40, 70, 100, 130, 160, 190, 220].map((x) => <rect key={x} x={x} y="150" width="4" height="12" fill="#2a1a14" />)}
-    </svg>
-  );
-}
-
-function Embers({ reduced }) {
-  const dots = useMemo(() => Array.from({ length: 22 }, () => ({ x: Math.random() * 100, d: 2 + Math.random() * 3, dl: Math.random() * 3, s: 3 + Math.random() * 4 })), []);
-  if (reduced) return null;
-  return (
-    <div className="embers" aria-hidden="true">
-      {dots.map((e, i) => (
-        <motion.span key={i} style={{ left: e.x + "%", width: e.s, height: e.s }}
-          animate={{ y: [0, -320], x: [0, (i % 2 ? 1 : -1) * 30], opacity: [0, 1, 0] }}
-          transition={{ duration: e.d, delay: e.dl, repeat: Infinity, ease: "easeOut" }} />
+    <div className="menu">
+      <div className="menu-bar">
+        <div className="seg" role="tablist" aria-label="Menu">
+          {tabs.map((t, i) => (
+            <button key={t} type="button" role="tab" id={"tab-" + i} aria-controls={"panel-" + i} aria-selected={tab === t}
+              tabIndex={tab === t ? 0 : -1} ref={(el) => (refs.current[i] = el)} onClick={() => setTab(t)} onKeyDown={(e) => key(e, i)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={allergens} onChange={(e) => setAllergens(e.target.checked)} />
+          <span>Show allergens</span>
+        </label>
+      </div>
+      {tabs.map((t, i) => (
+        <div key={t} role="tabpanel" id={"panel-" + i} aria-labelledby={"tab-" + i} hidden={tab !== t}>
+          <ul className="dishes">
+            {MENU[t].map(([n, d, p, a]) => (
+              <li key={n} className="dish">
+                <h3>{n}</h3>
+                <p className="dish-d">{d}{allergens && <span className="dish-a">Allergens: {a}</span>}</p>
+                <p className="price num">£{p}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
     </div>
   );
 }
 
-function CatchRail() {
-  const outer = useRef(null), inner = useRef(null);
-  const x = useMotionValue(0);
-  const nudge = (dir) => {
-    const min = -(inner.current.scrollWidth - outer.current.clientWidth);
-    animate(x, Math.max(min, Math.min(0, x.get() - dir * 300)), { type: "spring", stiffness: 200, damping: 30 });
-  };
-  return (
-    <section className="band catch" id="catch">
-      <div className="wrap head-row">
-        <div>
-          <h2>Today's catch</h2>
-          <p>Landed this morning at the quay. Drag the rail, or use the arrows.</p>
-        </div>
-        <div className="arrows">
-          <button onClick={() => nudge(-1)} aria-label="Previous fish">←</button>
-          <button onClick={() => nudge(1)} aria-label="Next fish">→</button>
-        </div>
-      </div>
-      <div className="rail" ref={outer} tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowRight") nudge(1); if (e.key === "ArrowLeft") nudge(-1); }}>
-        <motion.div className="rail-in" ref={inner} drag="x" dragConstraints={outer} style={{ x }}>
-          {CATCH.map((f) => (
-            <motion.article key={f.name} className="fishcard" whileHover={{ y: -8 }}>
-              <div className="fish-wrap"><Fish color={f.c} scale={f.s} /></div>
-              <h3>{f.name}</h3>
-              <p>{f.note}</p>
-              <p className="price">£{f.price}</p>
-            </motion.article>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function Dish({ dish }) {
-  const [flip, setFlip] = useState(false);
-  return (
-    <motion.li layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="dish">
-      <button className="dish-btn" onClick={() => setFlip((v) => !v)} aria-pressed={flip} aria-label={`${dish.n}: ${flip ? "show description" : "show allergens"}`}>
-        <motion.div className="dish-in" animate={{ rotateY: flip ? 180 : 0 }} transition={{ type: "spring", stiffness: 160, damping: 18 }}>
-          <div className="face front">
-            <span className="dn">{dish.n}</span>
-            <span className="dd">{dish.d}</span>
-            <span className="dp">£{dish.p}</span>
-          </div>
-          <div className="face back">
-            <span className="dn">Allergens</span>
-            <span className="dd">{dish.a}</span>
-            <span className="dp">Tap to flip back</span>
-          </div>
-        </motion.div>
-      </button>
-    </motion.li>
-  );
-}
-
-function Menu() {
-  const tabs = Object.keys(MENU);
-  const [tab, setTab] = useState(tabs[1]);
-  return (
-    <section className="band menu" id="menu">
-      <div className="wrap">
-        <h2>The menu</h2>
-        <p className="muted">Tap any dish to flip it over for allergens.</p>
-        <div className="tabs" role="tablist">
-          {tabs.map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={"tab" + (tab === t ? " on" : "")} onClick={() => setTab(t)}>
-              {t}
-              {tab === t && <motion.span layoutId="tabline" className="tabline" />}
-            </button>
-          ))}
-        </div>
-        <ul className="dishes">
-          <AnimatePresence mode="popLayout">
-            {MENU[tab].map((d) => <Dish key={tab + d.n} dish={d} />)}
-          </AnimatePresence>
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function Book() {
+export default function App() {
   const days = useMemo(() => {
     const t = new Date();
     return Array.from({ length: 7 }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))
-      .map((d) => d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" }));
+      .map((d, i) => (i === 0 ? "Tonight" : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })));
   }, []);
-  const [party, setParty] = useState(2), [day, setDay] = useState(0), [time, setTime] = useState("18:30");
-  const [name, setName] = useState(""), [done, setDone] = useState(null);
+  const [party, setParty] = useState(2);
+  const [day, setDay] = useState(0);
+  const [time, setTime] = useState("18:30");
+  const [name, setName] = useState("");
+  const [done, setDone] = useState(null);
+  const nameRef = useRef(null);
+
+  const pickTonight = (t) => {
+    setDay(0); setTime(t); setDone(null);
+    document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 450);
+  };
   const submit = (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) { nameRef.current?.focus(); return; }
     setDone({ name: name.trim(), party, day: days[day], time, ref: "EB" + Math.floor(1000 + Math.random() * 9000) });
   };
-  return (
-    <section className="band book" id="book">
-      <div className="wrap book-grid">
-        <div>
-          <h2>Book a table</h2>
-          <p>We keep a third of the room for walk-ins, so the bar is always worth a try.</p>
-          <p className="muted">Open Wednesday to Sunday, 17:30 until late. Times shown are sample availability.</p>
-        </div>
-        <AnimatePresence mode="wait">
-          {!done ? (
-            <motion.form key="f" className="book-form" onSubmit={submit} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }}>
-              <label className="lbl">Party size</label>
-              <div className="stepper">
-                <button type="button" onClick={() => setParty((p) => Math.max(1, p - 1))} aria-label="Fewer people">−</button>
-                <motion.output key={party} initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>{party}</motion.output>
-                <button type="button" onClick={() => setParty((p) => Math.min(8, p + 1))} aria-label="More people">+</button>
-              </div>
-              {party === 8 && <p className="hint">For nine or more, ask at the bar and we'll set up the long table.</p>}
-              <label className="lbl">Day</label>
-              <div className="chips">
-                {days.map((d, i) => <button type="button" key={d} className={"chip" + (day === i ? " on" : "")} aria-pressed={day === i} onClick={() => setDay(i)}>{d}</button>)}
-              </div>
-              <label className="lbl">Time</label>
-              <div className="times">
-                {TIMES.map((t) => (
-                  <button type="button" key={t} disabled={FULL.has(t)} className={"chip" + (time === t ? " on" : "")} aria-pressed={time === t} onClick={() => setTime(t)}>
-                    {t}{FULL.has(t) ? " · full" : ""}
-                  </button>
-                ))}
-              </div>
-              <label className="lbl" htmlFor="bname">Name for the booking</label>
-              <input id="bname" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" />
-              <button className="cta" disabled={!name.trim()}>Hold this table</button>
-              <p className="hint">Demo booking: nothing is sent.</p>
-            </motion.form>
-          ) : (
-            <motion.div key="r" className="receipt" initial={{ opacity: 0, rotate: -4, y: 40 }} animate={{ opacity: 1, rotate: 0, y: 0 }} transition={{ type: "spring", stiffness: 140, damping: 14 }}>
-              <p className="r-head">Table held</p>
-              <dl>
-                <div><dt>Name</dt><dd>{done.name}</dd></div>
-                <div><dt>Guests</dt><dd>{done.party}</dd></div>
-                <div><dt>When</dt><dd>{done.day}, {done.time}</dd></div>
-                <div><dt>Reference</dt><dd>{done.ref}</dd></div>
-              </dl>
-              <button className="cta ghost" onClick={() => setDone(null)}>Change booking</button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </section>
-  );
-}
 
-export default function App() {
-  const reduced = useReducedMotion();
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const f = () => setScrolled(window.scrollY > 40);
-    addEventListener("scroll", f, { passive: true });
-    return () => removeEventListener("scroll", f);
-  }, []);
   return (
     <>
-      <header className={"nav" + (scrolled ? " solid" : "")}>
-        <a href="#top" className="logo">Ember &amp; Brine</a>
-        <nav><a href="#catch">Catch</a><a href="#menu">Menu</a><a href="#book">Book</a></nav>
+      <a className="skip" href="#top">Skip to content</a>
+      <header className="nav">
+        <div className="container nav-in">
+          <a href="#top" className="wordmark" aria-label="Ember and Brine, home">Ember &amp; Brine</a>
+          <nav aria-label="Main">
+            <a href="#catch">Today’s catch</a>
+            <a href="#menu">Menu</a>
+            <a className="btn btn--primary btn--small" href="#book">Book</a>
+          </nav>
+        </div>
       </header>
+
       <main id="top">
         <section className="hero">
-          <Embers reduced={reduced} />
-          <div className="wrap hero-grid">
-            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-              <h1>Fish from the quay, cooked over fire.</h1>
-              <p className="lead">A wood-fired grill on the harbour wall. The menu follows the boats, the coals are oak, and the oysters come from the next bay along.</p>
-              <div className="cta-row"><a className="cta" href="#book">Book a table</a><a className="cta ghost light" href="#menu">See the menu</a></div>
-            </motion.div>
-            <div className="hero-art">
-              <motion.div className="hero-fish" animate={reduced ? {} : { y: [0, -6, 0], rotate: [0, -1.5, 0] }} transition={{ duration: 3, repeat: Infinity }}>
-                <Fish color="#c9a27a" scale={1} />
-              </motion.div>
-              <Fire reduced={reduced} />
+          <Photo p={PHOTOS.hero} slot="hero" alt="The boats coming in to the quay at dawn, or the grill lit at dusk" sizes="100vw" priority className="hero-photo" />
+          <div className="container hero-text">
+            <h1>Fish from the quay, cooked over <span className="misreg" data-text="oak">oak</span>.</h1>
+            <div className="hero-side">
+              <p className="lead">A wood-fired grill on the harbour wall, Wednesday to Sunday.</p>
+              <div className="actions">
+                <a className="btn btn--primary" href="#book">Book a table</a>
+                <a className="btn btn--secondary" href="#menu">Tonight’s menu</a>
+              </div>
             </div>
           </div>
         </section>
-        <CatchRail />
-        <Menu />
-        <Book />
+
+        <section className="tonight" aria-labelledby="tonight-h">
+          <div className="container grid12">
+            <div className="tonight-head">
+              <h2 id="tonight-h">Free tables tonight</h2>
+              <p className="lead">Pick a time and we hold it while you add a name.</p>
+            </div>
+            <div className="times" role="group" aria-label="Free times tonight">
+              {TIMES.filter((t) => !FULL.has(t)).map((t) => (
+                <button key={t} type="button" className="time num" onClick={() => pickTonight(t)}>{t}</button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="stage" id="catch" aria-labelledby="s1">
+          <div className="container grid12">
+            <div className="stage-head">
+              <h2 id="s1">1. Boats in by six</h2>
+              <p className="lead">Whatever the day boats land is what goes on the grill.</p>
+            </div>
+            <div className="catch-wrap grained">
+              <table className="catch">
+                <caption className="visually-hidden">Today’s catch, with how we cook it and the price</caption>
+                <thead><tr><th scope="col">Fish</th><th scope="col">On the grill</th><th scope="col" className="num">Price</th></tr></thead>
+                <tbody>
+                  {CATCH.map(([f, d, p]) => (
+                    <tr key={f}><th scope="row">{f}</th><td>{d}</td><td className="num">£{p}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section className="bleed" aria-label="Oysters">
+          <Photo p={PHOTOS.oysters} slot="oysters" alt="Oysters on ice at the raw bar" sizes="100vw" className="bleed-photo" />
+          <p className="container caption">Rock oysters come from the next bay along.</p>
+        </section>
+
+        <section className="stage" id="menu" aria-labelledby="s2">
+          <div className="container grid12">
+            <div className="stage-head">
+              <h2 id="s2">2. Oak lit at four</h2>
+              <p className="lead">The coals take ninety minutes, so the menu is set by then.</p>
+            </div>
+            <Menu />
+          </div>
+        </section>
+
+        <section className="stage book" id="book" aria-labelledby="s3">
+          <div className="container grid12">
+            <div className="book-main">
+              <h2 id="s3">3. Tables from half five</h2>
+              <dl className="hours">
+                <div><dt>Wednesday to Sunday</dt><dd className="num">17:30 until late</dd></div>
+                <div><dt>Monday and Tuesday</dt><dd>Closed</dd></div>
+                <div><dt>The bar</dt><dd>Kept for walk-ins</dd></div>
+              </dl>
+              {!done ? (
+                <form className="form" onSubmit={submit} noValidate>
+                  <fieldset className="field">
+                    <legend>Guests</legend>
+                    <div className="stepper">
+                      <button type="button" className="btn btn--secondary btn--square" onClick={() => setParty((p) => Math.max(1, p - 1))} aria-label="One fewer guest" disabled={party <= 1}>−</button>
+                      <output className="num" aria-live="polite">{party}</output>
+                      <button type="button" className="btn btn--secondary btn--square" onClick={() => setParty((p) => Math.min(8, p + 1))} aria-label="One more guest" disabled={party >= 8}>+</button>
+                    </div>
+                    {party === 8 && <p className="help">For nine or more, ask at the bar and we set up the long table.</p>}
+                  </fieldset>
+                  <fieldset className="field">
+                    <legend>Day</legend>
+                    <div className="chips">
+                      {days.map((d, i) => (
+                        <button type="button" key={d} className="chip" aria-pressed={day === i} onClick={() => setDay(i)}>{d}</button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="field">
+                    <legend>Time</legend>
+                    <div className="chips">
+                      {TIMES.map((t) => (
+                        <button type="button" key={t} className="chip num" aria-pressed={time === t} disabled={FULL.has(t)} onClick={() => setTime(t)}>
+                          {t}{FULL.has(t) && <span className="visually-hidden">, full</span>}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="field">
+                    <label htmlFor="bname">Name for the booking</label>
+                    <input id="bname" name="name" ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+                  </div>
+                  <button type="submit" className="btn btn--primary">Hold this table</button>
+                  <p className="help">This is a demo: nothing is sent, and no table is held.</p>
+                </form>
+              ) : (
+                <div className="held" role="status">
+                  <p className="held-h">Held for {done.name}</p>
+                  <dl className="hours">
+                    <div><dt>Guests</dt><dd className="num">{done.party}</dd></div>
+                    <div><dt>When</dt><dd className="num">{done.day}, {done.time}</dd></div>
+                    <div><dt>Reference</dt><dd className="num">{done.ref}</dd></div>
+                  </dl>
+                  <button type="button" className="btn btn--secondary" onClick={() => setDone(null)}>Change the booking</button>
+                </div>
+              )}
+            </div>
+            <div className="book-photo">
+              <Photo p={PHOTOS.catch} slot="catch" alt="The day's catch on ice, or the grill with fish on it" sizes="(min-width: 60rem) 40vw, 100vw" />
+              <p className="caption">The day’s catch, iced at the quay before it comes in.</p>
+            </div>
+          </div>
+        </section>
       </main>
-      <footer className="foot">
-        <div className="wrap">
-          <p className="logo">Ember &amp; Brine</p>
-          <p>Ember &amp; Brine is an invented restaurant made for a demo. Dishes, prices and times are sample content.</p>
+
+      <footer className="colophon">
+        <div className="container">
+          <p className="wordmark">Ember &amp; Brine</p>
+          <p>
+            On the harbour wall at <span className="fill" data-fill="address">address to be announced</span>. Ember &amp; Brine is an invented
+            restaurant made for a demo, so dishes, prices and times are samples.
+          </p>
+          <p className="credits" data-credits>
+            Photographs:{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Un_pecheur_pr%C3%A9pare_son_filet_%C3%A0_kerkennah_-_tunisie.jpg">Skander zarrad</a> (CC BY-SA 4.0),{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Oysters_for_sale_at_Mercat_de_la_Boqueria.jpg">Kritzolina</a> (CC BY-SA 4.0),{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Oweston_sting_fish_for_sale_at_Tsukiji_Fishmarket,_Tokyo-30.jpg">MichaelMaggs</a> (CC BY-SA 3.0), Wikimedia Commons.
+          </p>
         </div>
       </footer>
     </>
